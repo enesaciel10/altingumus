@@ -1,0 +1,49 @@
+{
+  "kaynaklar": [
+    {
+      "id": "nadirgold_altin_1g",
+      "ad": "NadirGold 1g Külçe Altın",
+      "marka": "NadirGold",
+      "metal": "altin",
+      "gram": 1,
+      "url": "https://www.nadirgold.com/nadirgold-1-gr-kulce-altin",
+      "cekme_yontemi": "auto",
+      "haric_tut": [
+        "havale",
+        "eft"
+      ],
+      "ek_maliyet_tl": 0,
+      "aktif": true
+    },
+    {
+      "id": "harem_altin_1g",
+      "ad": "Harem Altın 1g İAR Külçe Altın",
+      "marka": "İAR",
+      "metal": "altin",
+      "gram": 1,
+      "url": "https://www.e-haremaltin.com/1-gr-24-ayar-iar-kulce-altin",
+      "cekme_yontemi": "playwright",
+      "haric_tut": [
+        "havale",
+        "eft"
+      ],
+      "ek_maliyet_tl": 0,
+      "aktif": true
+    },
+    {
+      "id": "rima_altin_1g",
+      "ad": "Rima Gold 1g NadirGold Altın",
+      "marka": "NadirGold",
+      "metal": "altin",
+      "gram": 1,
+      "url": "https://rimagold.com.tr/urunler/1-gr-24-ayar-nadirgold-gram-altin-dikdortgen",
+      "cekme_yontemi": "playwright",
+      "haric_tut": [
+        "havale",
+        "eft"
+      ],
+      "ek_maliyet_tl": 0,
+      "aktif": true
+    }
+  ]
+}

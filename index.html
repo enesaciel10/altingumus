@@ -3,44 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gümüş Fiyat Paneli</title>
+<title>Altın ve Gümüş Fiyatları</title>
 <style>
-body{margin:0 auto;max-width:980px;padding:20px 16px;background:#18202b;color:#dfe5ec;font:15px 'Segoe UI',system-ui,sans-serif}
-h1{font:28px Georgia,serif;color:#f4f7fa;margin:0 0 4px}
-p,small{color:#8c9aab}
-section{background:#222c3a;border:1px solid #344255;border-radius:10px;padding:14px;margin:14px 0;overflow-x:auto}
-h2{margin:0 0 8px;font-size:18px}
-table{width:100%;border-collapse:collapse}
-td{padding:8px 6px;border-top:1px solid #344255}
-td:nth-child(n+2){text-align:right;white-space:nowrap}
-a{color:#dfe5ec}
-.iyi{color:#8fd6b0}.hata{color:#f08f86}
+:root{--zemin:#eef1f4;--kart:#fff;--yazi:#17202b;--soluk:#5b6776;--cizgi:#dde2e8;--altin:#b8860b;--gumus:#6f8297;--arti:#b3261e;--eksi:#0f7a45;--iyi:#e6f4ec;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--zemin:#141a22;--kart:#1e2631;--yazi:#eef2f6;--soluk:#a3afbd;--cizgi:#323d4b;--altin:#e3b84e;--gumus:#aebfd2;--arti:#ff8a80;--eksi:#6fd8a0;--iyi:#1c3b2d}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1000px;padding:24px 16px;background:var(--zemin);color:var(--yazi);font:16px/1.45 'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+h1{margin:0;font-size:28px}
+p,small{color:var(--soluk)}
+h2{margin:32px 0 10px;font-size:22px;border-left:6px solid var(--m);padding-left:10px}
+.altin{--m:var(--altin)}.gumus{--m:var(--gumus)}
+.ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
+.kart{background:var(--kart);border-radius:12px;border-top:4px solid var(--m);padding:14px}
+.kart b{display:block;font-size:24px}
+.kutu{background:var(--kart);border-radius:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{padding:14px;text-align:right;border-bottom:1px solid var(--cizgi);vertical-align:top}
+th{color:var(--soluk);font-weight:600}
+th:first-child,td:first-child{text-align:left;font-weight:700}
+tr:last-child td{border:0}
+td.en{background:var(--iyi)}
+td a{color:inherit;font-size:19px;font-weight:600;text-decoration:none}
+td a:hover{text-decoration:underline}
+td small{display:block}
+.arti{color:var(--arti)}.eksi{color:var(--eksi)}
 </style>
 </head>
 <body>
-<h1>Gümüş Fiyat Paneli</h1>
+<h1>Altın ve gümüş fiyatları</h1>
 <p id="bilgi">Yükleniyor…</p>
-<div id="liste"></div>
+<main id="liste"></main>
+<p><small>Kredi kartı tek çekim fiyatları. ▲▼ önceki kontrole göre değişimi, “fark” aynı gramajda en ucuza göre farkı gösterir. Alımdan önce fiyatı sitede doğrulayın.</small></p>
 <script>
-const tl = v => v.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ₺';
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-fetch('veri.json?' + Date.now()).then(r => r.json()).then(veri => {
-  const son = {};
-  veri.forEach(x => son[x.id] = x);
+const SITE = [['nadirgold','NadirGold'],['harem','Harem Altın'],['rima','Rima Gold']];
+const tl = v => v.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' ₺';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const degisim = x => {
+  if (x.fiyat === null || x.once === undefined) return '';
+  const d = x.fiyat - x.once;
+  if (Math.abs(d) < .005) return '<small>Değişmedi</small>';
+  return `<small class="${d > 0 ? 'arti' : 'eksi'}">${d > 0 ? '▲ +' : '▼ −'}${tl(Math.abs(d))} (%${Math.abs(d / x.once * 100).toFixed(2).replace('.', ',')})</small>`;
+};
+function ciz(veri) {
+  const son = {}, iyi = {};
+  veri.forEach(x => {
+    son[x.id] = {...x, once: iyi[x.id]};
+    if (x.fiyat !== null) iyi[x.id] = x.fiyat;
+  });
   const hepsi = Object.values(son);
   document.getElementById('bilgi').textContent = 'Son kontrol: ' + veri.at(-1).ts + ' (İstanbul)';
-  const gramlar = [...new Set(hepsi.map(x => x.gram))].sort((a, b) => a - b);
-  document.getElementById('liste').innerHTML = gramlar.map(g => {
-    const grup = hepsi.filter(x => x.gram === g).sort((a, b) => (a.fiyat ?? Infinity) - (b.fiyat ?? Infinity));
-    const en = grup[0].fiyat;
-    return `<section><h2>${g} g</h2><table>` + grup.map(x => {
-      const fark = x.fiyat === null ? '' : x.fiyat === en ? '<span class="iyi">En düşük</span>' : '+' + tl(x.fiyat - en);
-      const fiyat = x.fiyat === null ? `<span class="hata" title="${esc(x.aciklama)}">HATA</span>`
-        : `<b>${tl(x.fiyat)}</b><br><small>gramı ${tl(x.fiyat / g)}</small>`;
-      return `<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.ad)}</a></td><td>${fiyat}</td><td>${fark}</td></tr>`;
-    }).join('') + '</table></section>';
+  document.getElementById('liste').innerHTML = [['altin','Altın'],['gumus','Gümüş']].map(([m, ad]) => {
+    const urun = hepsi.filter(x => (x.metal || 'gumus') === m);
+    if (!urun.length) return `<section class="${m}"><h2>${ad}</h2><p>Henüz veri yok.</p></section>`;
+    const gramlar = [...new Set(urun.map(x => x.gram))].sort((a, b) => a - b);
+    const enler = {};
+    gramlar.forEach(g => enler[g] = urun.filter(x => x.gram === g && x.fiyat !== null).sort((a, b) => a.fiyat - b.fiyat)[0]);
+    const kartlar = gramlar.filter(g => enler[g]).map(g => {
+      const e = enler[g], s = SITE.find(s => e.id.startsWith(s[0]));
+      return `<div class="kart">${g} g en ucuz<b>${tl(e.fiyat)}</b><small>${s ? s[1] : esc(e.id)}, gramı ${tl(e.fiyat / g)}</small>${degisim(e)}</div>`;
+    }).join('');
+    const satirlar = gramlar.map(g => `<tr><td>${g} g</td>` + SITE.map(([k]) => {
+      const x = urun.find(u => u.gram === g && u.id.startsWith(k));
+      if (!x) return '<td><small>Yok</small></td>';
+      if (x.fiyat === null) return `<td title="${esc(x.aciklama)}"><a class="arti" href="${esc(x.url)}">Okunamadı</a></td>`;
+      const fark = x.fiyat - enler[g].fiyat;
+      return `<td class="${fark ? '' : 'en'}"><a href="${esc(x.url)}" target="_blank" rel="noopener">${tl(x.fiyat)}</a><small>${fark ? 'fark +' + tl(fark) : 'En ucuz'}</small>${degisim(x)}${m === 'altin' ? `<small>${esc(x.marka)}</small>` : ''}</td>`;
+    }).join('') + '</tr>').join('');
+    return `<section class="${m}"><h2>${ad}</h2><div class="ozet">${kartlar}</div><div class="kutu"><table><tr><th>Gramaj</th>${SITE.map(s => `<th>${s[1]}</th>`).join('')}</tr>${satirlar}</table></div></section>`;
   }).join('');
-}).catch(() => document.getElementById('bilgi').textContent = 'Henüz veri yok. Actions sekmesinden bir kontrol çalıştır.');
+}
+fetch('veri.json?' + Date.now()).then(r => r.json()).then(ciz)
+  .catch(() => document.getElementById('bilgi').textContent = 'Henüz veri yok. Actions sekmesinden bir kontrol çalıştırın.');
 </script>
 </body>
 </html>
