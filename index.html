@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gümüş Fiyat Paneli</title>
+<style>
+body{margin:0 auto;max-width:980px;padding:20px 16px;background:#18202b;color:#dfe5ec;font:15px 'Segoe UI',system-ui,sans-serif}
+h1{font:28px Georgia,serif;color:#f4f7fa;margin:0 0 4px}
+p,small{color:#8c9aab}
+section{background:#222c3a;border:1px solid #344255;border-radius:10px;padding:14px;margin:14px 0;overflow-x:auto}
+h2{margin:0 0 8px;font-size:18px}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 6px;border-top:1px solid #344255}
+td:nth-child(n+2){text-align:right;white-space:nowrap}
+a{color:#dfe5ec}
+.iyi{color:#8fd6b0}.hata{color:#f08f86}
+</style>
+</head>
+<body>
+<h1>Gümüş Fiyat Paneli</h1>
+<p id="bilgi">Yükleniyor…</p>
+<div id="liste"></div>
+<script>
+const tl = v => v.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ₺';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('veri.json?' + Date.now()).then(r => r.json()).then(veri => {
+  const son = {};
+  veri.forEach(x => son[x.id] = x);
+  const hepsi = Object.values(son);
+  document.getElementById('bilgi').textContent = 'Son kontrol: ' + veri.at(-1).ts + ' (İstanbul)';
+  const gramlar = [...new Set(hepsi.map(x => x.gram))].sort((a, b) => a - b);
+  document.getElementById('liste').innerHTML = gramlar.map(g => {
+    const grup = hepsi.filter(x => x.gram === g).sort((a, b) => (a.fiyat ?? Infinity) - (b.fiyat ?? Infinity));
+    const en = grup[0].fiyat;
+    return `<section><h2>${g} g</h2><table>` + grup.map(x => {
+      const fark = x.fiyat === null ? '' : x.fiyat === en ? '<span class="iyi">En düşük</span>' : '+' + tl(x.fiyat - en);
+      const fiyat = x.fiyat === null ? `<span class="hata" title="${esc(x.aciklama)}">HATA</span>`
+        : `<b>${tl(x.fiyat)}</b><br><small>gramı ${tl(x.fiyat / g)}</small>`;
+      return `<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.ad)}</a></td><td>${fiyat}</td><td>${fark}</td></tr>`;
+    }).join('') + '</table></section>';
+  }).join('');
+}).catch(() => document.getElementById('bilgi').textContent = 'Henüz veri yok. Actions sekmesinden bir kontrol çalıştır.');
+</script>
+</body>
+</html>
